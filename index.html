@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Kuis Pengetahuan Umum</title>
+        <style>
+            :root {
+                --bg: #0F172A;
+                --card: #1E293B;
+                --hover: #2B3A55;
+                --border: #334155;
+                --text: #F1F5F9;
+                --muted: #94A3B8;
+                --accent: #6366F1;
+                --accent2: #818CF8;
+                --ok: #22C55E;
+                --ok-bg: #14532D;
+                --bad: #EF4444;
+                --bad-bg: #7F1D1D;
+                --gold: #FBBF24;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                min-height: 100vh;
+                background: var(--bg);
+                color: var(--text);
+                font-family: "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+                display: flex;
+                justify-content: center;
+            }
+            .screen {
+                display: none;
+                width: 100%;
+                max-width: 760px;
+                padding: 28px 20px;
+            }
+            .screen.on {
+                display: block;
+            }
+            #home.on {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                text-align: center;
+            }
+            .emoji {
+                font-size: 64px;
+            }
+            h1 {
+                font-size: clamp(26px,6vw,36px);
+                margin: 8px 0 6px;
+            }
+            .sub {
+                color: var(--muted);
+                line-height: 1.6;
+                margin: 0 0 28px;
+            }
+            .btn {
+                border: 0;
+                border-radius: 10px;
+                font: inherit;
+                font-weight: 700;
+                cursor: pointer;
+                color: #fff;
+                background: var(--accent);
+                padding: 14px 56px;
+                font-size: 17px;
+                transition: background 0.15s;
+            }
+            .btn:hover:not(:disabled) {
+                background: var(--accent2);
+            }
+            .btn:disabled {
+                background: var(--border);
+                cursor: not-allowed;
+            }
+            .status {
+                font-size: 13px;
+                margin: 20px 0 8px;
+                min-height: 20px;
+            }
+            .status.ok {
+                color: var(--ok);
+            }
+            .status.err {
+                color: var(--bad);
+            }
+            .head {
+                display: flex;
+                justify-content: space-between;
+                color: var(--muted);
+                font-size: 14px;
+            }
+            .bar {
+                display: flex;
+                gap: 3px;
+                margin: 10px 0 22px;
+            }
+            .bar i {
+                flex: 1;
+                height: 8px;
+                border-radius: 4px;
+                background: var(--border);
+                transition: background 0.2s;
+            }
+            .bar i.done {
+                background: var(--ok);
+            }
+            .bar i.cur {
+                background: var(--accent);
+            }
+            .bar i.wrong {
+                background: var(--bad);
+            }
+            .q {
+                background: var(--card);
+                border-radius: 14px;
+                padding: 26px 28px;
+                font-size: clamp(18px,4.2vw,22px);
+                font-weight: 700;
+                line-height: 1.45;
+            }
+            .opts {
+                margin-top: 16px;
+                display: grid;
+                gap: 10px;
+            }
+            .opt {
+                display: flex;
+                gap: 14px;
+                align-items: center;
+                text-align: left;
+                border: 2px solid transparent;
+                border-radius: 12px;
+                background: var(--card);
+                color: var(--text);
+                font: inherit;
+                font-size: 16px;
+                padding: 15px 20px;
+                cursor: pointer;
+                transition: background 0.15s;
+            }
+            .opt:hover:not(:disabled) {
+                background: var(--hover);
+            }
+            .opt:disabled {
+                cursor: default;
+            }
+            .opt b {
+                flex: none;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                background: var(--border);
+                display: grid;
+                place-items: center;
+                font-size: 14px;
+            }
+            .opt.right {
+                background: var(--ok-bg);
+                border-color: var(--ok);
+            }
+            .opt.wrong {
+                background: var(--bad-bg);
+                border-color: var(--bad);
+            }
+            .tip {
+                text-align: center;
+                color: var(--border);
+                font-size: 12px;
+                margin-top: 18px;
+            }
+            #modal {
+                position: fixed;
+                inset: 0;
+                background: rgba(2,6,23,.75);
+                display: none;
+                place-items: center;
+                padding: 20px;
+            }
+            #modal.on {
+                display: grid;
+            }
+            .dialog {
+                background: var(--card);
+                border: 3px solid var(--c);
+                border-radius: 16px;
+                padding: 32px 40px;
+                text-align: center;
+                max-width: 400px;
+                animation: pop 0.25s;
+            }
+            .dialog .ic {
+                font-size: 52px;
+                color: var(--c);
+            }
+            .dialog h2 {
+                margin: 8px 0;
+            }
+            .dialog p {
+                color: var(--muted);
+                line-height: 1.6;
+                white-space: pre-line;
+                margin: 0 0 22px;
+            }
+            .dialog .btn {
+                background: var(--c);
+                padding: 11px 34px;
+                font-size: 15px;
+            }
+            @keyframes pop {
+                from {
+                    transform: scale(.85);
+                    opacity: 0;
+                }
+                to {
+                    transform: none;
+                    opacity: 1;
+                }
+            }
+        </style>
+    </head>
+    <body>
+
+        <section id="home" class="screen on">
+            <div class="emoji">🧠</div>
+            <h1>Kuis Pengetahuan Umum</h1>
+            <p class="sub">Jawab
+                <span id="total">10</span>
+                soal berturut-turut dengan benar untuk menang.<br>Satu jawaban salah, permainan kembali ke awal.</p>
+            <button class="btn" id="start" disabled="disabled">▶ MULAI</button>
+            <div class="status" id="status">Memuat soal…</div>
+        </section>
+
+        <section id="quiz" class="screen">
+            <div class="head">
+                <span id="counter"></span><span>Kuis Pengetahuan Umum</span></div>
+            <div class="bar" id="bar"></div>
+            <div class="q" id="question"></div>
+            <div class="opts" id="opts"></div>
+            <div class="tip">Tips: tekan A / B / C / D atau 1–4 di keyboard</div>
+        </section>
+
+        <div id="modal">
+            <div class="dialog" id="dialog">
+                <div class="ic" id="mIcon"></div>
+                <h2 id="mTitle"></h2>
+                <p id="mMsg"></p>
+                <button class="btn" id="mBtn">Kembali ke Beranda</button>
+            </div>
+        </div>
+
+        <script>
+            const PER_ROUND = 10,
+                FILE = "Bank_Soal.txt",
+                SHUFFLE_OPTIONS = false,
+                DELAY = 850;
+            const $ = id => document.getElementById(id);
+            let all = [],
+                round = [],
+                idx = 0,
+                locked = true,
+                screen = "home";
+
+            function parse(raw) {
+                raw = raw.replace(/^\uFEFF/, "");
+                const re = /([\s\S]*?)Jawaban\s*:\s*([A-Da-d])\b/gi,
+                    clean = s => s
+                        .split(/\s+/)
+                        .join(" ")
+                        .trim();
+                const out = [];
+                let skipped = 0,
+                    m;
+                while ((m = re.exec(raw))) {
+                    const p = m[1].split(/^[ \t]*([A-Da-d])[.)][ \t]+/m);
+                    const letters = p
+                        .filter((_, i) => i % 2 === 1)
+                        .map(x => x.toUpperCase())
+                        .join("");
+                    const opts = p
+                        .filter((_, i) => i > 0 && i % 2 === 0)
+                        .map(clean);
+                    const text = clean(p[0]).replace(/^\d+\s*[.)]\s*/, "");
+                    if (letters !== "ABCD" || !text || opts.some(o => !o)) {
+                        skipped++;
+                        continue;
+                    }
+                    out.push({
+                        text,
+                        opts,
+                        answer: "ABCD".indexOf(m[2].toUpperCase())
+                    });
+                }
+                return {out, skipped};
+            }
+
+            function setQuestions(raw, name) {
+                const {out, skipped} = parse(raw);
+                all = out;
+                const ok = out.length >= PER_ROUND,
+                    st = $("status");
+                st.className = "status " + (
+                    ok
+                        ? "ok"
+                        : "err"
+                );
+                st.textContent = ok
+                    ? `${out.length} soal dimuat dari '${name}'` + (
+                        skipped
+                            ? ` • ${skipped} soal dilewati (format tidak valid)`
+                            : ""
+                    )
+                    : `Hanya ${out.length} soal valid di '${name}'. Minimal ${PER_ROUND} soal.`;
+                $("start").disabled = !ok;
+            }
+
+            async function init() {
+                $("total").textContent = PER_ROUND;
+                $("bar").innerHTML = "<i></i>".repeat(PER_ROUND);
+                try {
+                    const r = await fetch(FILE);
+                    if (!r.ok) 
+                        throw 0;
+                    setQuestions(await r.text(), FILE);
+                } catch  {
+                    $("status").className = "status err";
+                    $("status").textContent = `File '${FILE}' tidak dapat dimuat. Pastikan '${FILE}' ada di folder yang sama dengan index.html.`;
+                }
+            }
+
+            function show(name) {
+                screen = name;
+                $("home")
+                    .classList
+                    .toggle("on", name === "home");
+                $("quiz")
+                    .classList
+                    .toggle("on", name === "quiz");
+            }
+
+            function startRound() {
+                if (all.length < PER_ROUND) 
+                    return;
+                round = [...all]
+                    .sort(() => Math.random() - .5)
+                    .slice(0, PER_ROUND);
+                idx = 0;
+                show("quiz");
+                showQuestion();
+            }
+
+            function showQuestion() {
+                const q = round[idx];
+                const order = [0, 1, 2, 3];
+                if (SHUFFLE_OPTIONS) 
+                    order.sort(() => Math.random() - .5);
+                q.correct = order.indexOf(q.answer);
+                $("counter").textContent = `Soal ${idx + 1} dari ${PER_ROUND}`;
+                $("question").textContent = q.text;
+                [...$("bar").children].forEach(
+                    (s, i) => s.className = i < idx
+                        ? "done"
+                        : i === idx
+                            ? "cur"
+                            : ""
+                );
+                $("opts").innerHTML = "";
+                order.forEach((o, i) => {
+                    const b = document.createElement("button");
+                    b.className = "opt";
+                    b.innerHTML = `<b>${ "ABCD" [i]}</b><span></span>`;
+                    b.lastChild.textContent = q.opts[o];
+                    b.onclick = () => answer(i);
+                    $("opts").appendChild(b);
+                });
+                locked = false;
+            }
+
+            function answer(i) {
+                if (locked || screen !== "quiz") 
+                    return;
+                locked = true;
+                const q = round[idx],
+                    btns = [...$("opts").children];
+                btns.forEach(b => b.disabled = true);
+                btns[q.correct]
+                    .classList
+                    .add("right");
+                if (i === q.correct) {
+                    $("bar")
+                        .children[idx]
+                        .className = "done";
+                    setTimeout(() => {
+                        if (idx + 1 >= PER_ROUND) 
+                            win();
+                        else {
+                            idx++;
+                            showQuestion();
+                        }
+                    }, DELAY);
+                } else {
+                    btns[i]
+                        .classList
+                        .add("wrong");
+                    $("bar")
+                        .children[idx]
+                        .className = "wrong";
+                    setTimeout(() => lose(q), DELAY);
+                }
+            }
+
+            function popup(icon, title, msg, color) {
+                $("dialog")
+                    .style
+                    .setProperty("--c", color);
+                $("mIcon").textContent = icon;
+                $("mTitle").textContent = title;
+                $("mMsg").textContent = msg;
+                $("modal")
+                    .classList
+                    .add("on");
+                $("mBtn").focus();
+            }
+            const lose = q => popup(
+                "✖",
+                "Jawaban Salah!",
+                `Jawaban yang benar:\n${ "ABCD" [q.answer]}. ${q.opts[q.answer]}\n\nKamu berhenti di soal ${idx +
+                        1}. Coba lagi dari awal!`,
+                "var(--bad)"
+            );
+            const win = () => popup(
+                "🏆",
+                "Selamat! 🎉",
+                `Kamu memenangkan permainan ini!\n${PER_ROUND} dari ${PER_ROUND} soal dijawab dengan benar.`,
+                "var(--gold)"
+            );
+
+            $("mBtn").onclick = () => {
+                $("modal")
+                    .classList
+                    .remove("on");
+                show("home");
+            };
+            $("start").onclick = startRound;
+            document.addEventListener("keydown", e => {
+                const k = e
+                    .key
+                    .toLowerCase();
+                if ($("modal").classList.contains("on")) {
+                    if (k === "escape") 
+                        $("mBtn").click();
+                    return;
+                }
+                if (screen === "home" && k === "enter" && !$("start").disabled) 
+                    startRound();
+                else if (screen === "quiz" && k in {
+                    a : 0,
+                    b: 1,
+                    c: 2,
+                    d: 3,
+                    1 : 0,
+                    2 : 1,
+                    3 : 2,
+                    4 : 3
+                }) 
+                    answer({
+                        a: 0,
+                        b: 1,
+                        c: 2,
+                        d: 3,
+                        1: 0,
+                        2: 1,
+                        3: 2,
+                        4: 3
+                    }[k]);
+                }
+            );
+            init();
+        </script>
+    </body>
+</html>
